@@ -1,0 +1,199 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.db-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 0 20px}
+.db-title{font-size:18px;font-weight:500;color:var(--color-text-primary)}
+.db-sub{font-size:12px;color:var(--color-text-tertiary)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:24px}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+.stat-val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.stat-label{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+.phase-wrap{margin-bottom:20px}
+.phase-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--border-radius-md);cursor:pointer;user-select:none;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);margin-bottom:1px}
+.phase-head:hover{background:var(--color-background-secondary)}
+.phase-badge{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.phase-name{font-size:14px;font-weight:500;color:var(--color-text-primary);flex:1}
+.phase-meta{font-size:11px;color:var(--color-text-tertiary);white-space:nowrap}
+.phase-prog{font-size:11px;font-weight:500;margin-left:8px;white-space:nowrap}
+.phase-chevron{font-size:16px;color:var(--color-text-tertiary);transition:transform .2s}
+.phase-chevron.open{transform:rotate(180deg)}
+.tasks{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden;margin-bottom:4px}
+.task-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:0.5px solid var(--color-border-tertiary);cursor:pointer;transition:background .1s}
+.task-item:last-child{border-bottom:none}
+.task-item:hover{background:var(--color-background-secondary)}
+.task-item.done .task-text{text-decoration:line-through;color:var(--color-text-tertiary)}
+.task-cb{width:16px;height:16px;border:0.5px solid var(--color-border-primary);border-radius:4px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.task-cb.checked{background:var(--color-background-success);border-color:var(--color-border-success)}
+.task-cb.checked::after{content:"";display:block;width:4px;height:7px;border:1.5px solid var(--color-text-success);border-top:none;border-left:none;transform:rotate(45deg);margin-top:-2px}
+.task-text{font-size:13px;color:var(--color-text-primary);line-height:1.5;flex:1}
+.task-tag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:1px}
+.t-артисти{background:var(--color-background-info);color:var(--color-text-info)}
+.t-бренд{background:var(--color-background-warning);color:var(--color-text-warning)}
+.t-universal{background:var(--color-background-success);color:var(--color-text-success)}
+.t-соцмережі{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.t-sync{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.t-критично{background:var(--color-background-danger);color:var(--color-text-danger)}
+.t-промо{background:var(--color-background-warning);color:var(--color-text-warning)}
+.prog-bar-wrap{height:3px;background:var(--color-border-tertiary);border-radius:2px;margin:6px 0 0;overflow:hidden}
+.prog-bar{height:100%;background:var(--color-text-success);border-radius:2px;transition:width .3s}
+.section-title{font-size:12px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.06em;margin:24px 0 10px}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.f-btn{font-size:11px;padding:4px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;color:var(--color-text-secondary);cursor:pointer}
+.f-btn.active{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-primary)}
+</style>
+
+<h2 class="sr-only">ENKO Instrumental — роудмеп запуску відділу з чекбоксами</h2>
+
+<div class="db-header">
+  <div>
+    <div class="db-title">ENKO Instrumental</div>
+    <div class="db-sub">Роудмеп запуску відділу · ENKO Label</div>
+  </div>
+  <button style="font-size:12px;padding:5px 12px" onclick="sendPrompt('Яка наступна найпріоритетніша задача в ENKO Instrumental launch?')">Що далі ↗</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="filter-row">
+  <button class="f-btn active" onclick="filterTags('all',this)">Усі</button>
+  <button class="f-btn" onclick="filterTags('Universal',this)">Universal</button>
+  <button class="f-btn" onclick="filterTags('Бренд',this)">Бренд</button>
+  <button class="f-btn" onclick="filterTags('Артисти',this)">Артисти</button>
+  <button class="f-btn" onclick="filterTags('Соцмережі',this)">Соцмережі</button>
+  <button class="f-btn" onclick="filterTags('Промо',this)">Промо</button>
+  <button class="f-btn" onclick="filterTags('Sync',this)">Sync</button>
+  <button class="f-btn" onclick="filterTags('Критично',this)">Критично</button>
+</div>
+
+<div id="phases"></div>
+
+<script>
+const phases=[
+  {id:1,name:"Фундамент",period:"Тиждень 1–2",color:"var(--color-background-info)",textColor:"var(--color-text-info)",tasks:[
+    {text:"Затвердити назву ENKO Instrumental з командою з маркетингу",tag:"Бренд"},
+    {text:"Обговорити з командою з маркетингу позиціювання інструментальної музики в соціальних мережах",tag:"Соцмережі"},
+    {text:"Підготувати структуру презентації для Universal Music Poland",tag:"Universal"},
+    {text:"Зібрати повні дані по 5 артистах: кількість прослуховувань, соцмережі, релізи (дедлайн: четвер)",tag:"Артисти"},
+    {text:"Зібрати базу українських інструменталістів — потенційний ростер для розширення",tag:"Артисти"},
+    {text:"Знайти можливості для просування інструментальної музики: фестивалі, медіа, партнерства",tag:"Промо"},
+    {text:"Підтвердити угоду з кожним артистом перед презентацією Universal",tag:"Критично"},
+  ]},
+  {id:2,name:"Передзапуск",period:"Тиждень 3–6",color:"var(--color-background-warning)",textColor:"var(--color-text-warning)",tasks:[
+    {text:"Подати презентацію до Universal Music Poland",tag:"Universal"},
+    {text:"Запросити включення до редакційних плейлистів: Jazz Ukraine, Instrumental Focus, New Music Friday",tag:"Universal"},
+    {text:"Отримати чіткий зворотній зв'язок від Universal щодо умов співпраці та можливостей",tag:"Universal"},
+    {text:"Відкрити переговори про угоду з видавництвом Universal Music Publishing",tag:"Universal"},
+    {text:"Підписати артистів на ENKO Publishing",tag:"Артисти"},
+    {text:"Підписати ще 5 артистів до інструментального відділу",tag:"Артисти"},
+    {text:"Підписати або підтвердити угоду з початковими 5 артистами під ENKO Instrumental",tag:"Критично"},
+  ]},
+  {id:3,name:"Запуск",period:"Тиждень 7–10",color:"var(--color-background-success)",textColor:"var(--color-text-success)",tasks:[
+    {text:"Офіційний анонс ENKO Instrumental в соціальних мережах",tag:"Бренд"},
+    {text:"Направити треки до редакційних плейлистів Universal через Spotify for Artists",tag:"Universal"},
+    {text:"Запускна кампанія: відеоматеріали, закулісся, наратив «перший інструментальний відділ України»",tag:"Соцмережі"},
+    {text:"Прес-реліз: The Village Ukraine, Rolling Stone UA, міжнародні джазові медіа",tag:"Бренд"},
+    {text:"Опрацювати ідею проведення живої конференції, присвяченої інструментальній музиці в Україні",tag:"Промо"},
+    {text:"Реєстрація треків у UCMA + ASCAP або PRS for Music для міжнародного sync-ліцензування",tag:"Sync"},
+  ]},
+  {id:4,name:"Зростання",period:"Місяць 3–6",color:"var(--color-background-secondary)",textColor:"var(--color-text-secondary)",tasks:[
+    {text:"Направити треки ростеру до кінопроєктів і телесеріалів через Universal та незалежні sync-бібліотеки",tag:"Sync"},
+  ]},
+];
+
+const state={};
+let activeFilter='all';
+
+function key(p,i){return `p${p}t${i}`}
+function save(){try{localStorage.setItem('enko_v3',JSON.stringify(state))}catch(e){}}
+function load(){try{const d=localStorage.getItem('enko_v3');if(d)Object.assign(state,JSON.parse(d))}catch(e){}}
+load();
+
+function filterTags(tag,btn){
+  activeFilter=tag;
+  document.querySelectorAll('.f-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function matchFilter(tag){
+  if(activeFilter==='all')return true;
+  return tag===activeFilter;
+}
+
+function render(){
+  renderStats();
+  renderPhases();
+}
+
+function renderStats(){
+  let total=0,done=0;
+  phases.forEach(p=>p.tasks.forEach((t,i)=>{
+    if(matchFilter(t.tag)||activeFilter==='all'){total++;if(state[key(p.id,i)])done++;}
+  }));
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-val">${done}/${total}</div><div class="stat-label">Задач виконано</div></div>
+    <div class="stat"><div class="stat-val">${pct}%</div><div class="stat-label">Загальний прогрес</div></div>
+    <div class="stat"><div class="stat-val">5</div><div class="stat-label">Артистів у ростері</div></div>
+    <div class="stat"><div class="stat-val">4</div><div class="stat-label">Фази запуску</div></div>
+  `;
+}
+
+function renderPhases(){
+  const container=document.getElementById('phases');
+  container.innerHTML='';
+  phases.forEach(p=>{
+    const visible=p.tasks.filter(t=>matchFilter(t.tag));
+    if(!visible.length)return;
+    const doneCount=visible.filter(t=>state[key(p.id,p.tasks.indexOf(t))]).length;
+    const pct=visible.length?Math.round(doneCount/visible.length*100):0;
+    const openKey='open_'+p.id;
+    if(state[openKey]===undefined)state[openKey]=p.id<=2;
+    const isOpen=state[openKey];
+
+    const wrap=document.createElement('div');
+    wrap.className='phase-wrap';
+
+    const head=document.createElement('div');
+    head.className='phase-head';
+    head.innerHTML=`
+      <div class="phase-badge" style="background:${p.color};color:${p.textColor}">${p.id}</div>
+      <div class="phase-name">${p.name}</div>
+      <div class="phase-meta">${p.period}</div>
+      <div class="phase-prog" style="color:${doneCount===visible.length&&visible.length>0?'var(--color-text-success)':'var(--color-text-tertiary)'}">${doneCount}/${visible.length}</div>
+      <i class="ti ti-chevron-down phase-chevron${isOpen?' open':''}" aria-hidden="true"></i>
+    `;
+    head.onclick=()=>{state[openKey]=!state[openKey];render();};
+
+    const progWrap=document.createElement('div');
+    progWrap.className='prog-bar-wrap';
+    progWrap.innerHTML=`<div class="prog-bar" style="width:${pct}%"></div>`;
+    head.appendChild(progWrap);
+    wrap.appendChild(head);
+
+    if(isOpen){
+      const taskList=document.createElement('div');
+      taskList.className='tasks';
+      visible.forEach(t=>{
+        const idx=p.tasks.indexOf(t);
+        const k=key(p.id,idx);
+        const checked=!!state[k];
+        const tagKey=t.tag.toLowerCase();
+        const item=document.createElement('div');
+        item.className='task-item'+(checked?' done':'');
+        item.innerHTML=`
+          <div class="task-cb${checked?' checked':''}"></div>
+          <div class="task-text">${t.text}</div>
+          <span class="task-tag t-${tagKey}">${t.tag}</span>
+        `;
+        item.onclick=()=>{state[k]=!state[k];save();render();};
+        taskList.appendChild(item);
+      });
+      wrap.appendChild(taskList);
+    }
+    container.appendChild(wrap);
+  });
+}
+
+render();
+</script>
